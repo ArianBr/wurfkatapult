@@ -149,6 +149,18 @@ tr.win td:first-child{color:var(--acc)}
 .res div{border-top:1px solid var(--acc);padding-top:6px;font-size:13px}
 .res b{display:block;font:600 21px var(--mono);white-space:nowrap}
 .res small{color:var(--mut);font-size:12px}
+.tm{margin-top:18px;border-top:1px solid var(--line2);padding-top:12px;font-size:13.5px;line-height:1.55}
+.tm h4{margin:18px 0 6px;font-size:14px;color:var(--acc)}
+.tm h4:first-child{margin-top:0}
+.tm p{margin:4px 0}
+.tm .eq{font-family:var(--mono);font-size:12.5px;background:var(--soft);border-left:2px solid var(--line2);padding:6px 10px;margin:6px 0;overflow-x:auto;white-space:pre}
+.tm table{border-collapse:collapse;font-size:12.5px;margin:6px 0}
+.tm td,.tm th{border-bottom:1px solid var(--line);padding:3px 12px 3px 0;text-align:left}
+.tm td.n{font-family:var(--mono);text-align:right;white-space:nowrap}
+.tm .fkb{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:14px;align-items:start}
+.tm svg{width:100%;height:auto}
+.tm .ok{color:#58d68d}.tm .bad{color:var(--warn)}
+@media(max-width:640px){.tm .fkb{grid-template-columns:1fr}}
 svg text{font-family:Archivo,sans-serif}
 ul{padding-left:20px}
 @media(max-width:1000px){.pult{grid-template-columns:auto minmax(0,1fr) minmax(0,1fr)}.tele{grid-template-columns:repeat(3,minmax(0,1fr))}.tele div:nth-child(4){border-left:0}}
@@ -265,7 +277,8 @@ ul{padding-left:20px}
 <label for="it">Bremszeit am Anschlag in ms<input id="it" type="number" value="5" step="1" min="1"></label>
 </div>
 <div class="res" id="res"></div>
-<p class="note" style="margin-top:10px">Annahmen: Ball 0,3 kg, gleichmäßige Beschleunigung, Schalenmasse aus dem gewählten Konzept. Zur Orientierung, keine Festigkeitsrechnung.</p>
+<p class="note" style="margin-top:10px">Annahmen: Ball 0,3 kg, gleichmäßige Beschleunigung, Schalenmasse aus dem gewählten Konzept. Die ausführliche Rechnung darunter nutzt dieselben Eingaben.</p>
+<div class="tm" id="tm"></div>
 </div></details>
 <details><summary>Was für alle Konzepte gilt <span>Grundregeln und Druckregel</span></summary><div class="dbody">
 <ul>
@@ -519,6 +532,92 @@ function calc() {
   F = { c: Math.round(mb * ac), t: Math.round(mb * at) };
   const out = [[`${F.c} N`, "Fliehkraft: Ball gegen Außenwand", `a = v²/r = ${Math.round(ac)} m/s²`], [`${F.t} N`, "Bahnbeschleunigung: Ball in den Boden", `a = v²/(2·r·φ) = ${Math.round(at)} m/s²`], [`${Math.round(mc * ast)} N`, "Schale am Anschlag", `${Math.round(MASS[cur])} g · v/Δt, je Schraube ${Math.round(mc * ast / 2)} N`]];
   $("res").innerHTML = out.map((o) => `<div><b>${o[0]}</b>${o[1]}<br><small>${o[2]}</small></div>`).join("");
+  tmCalc(v, r, w, dt, mb, mc);
+}
+function tmCalc(v, r, phi, dt, mb, mc) {
+  const g = 9.81, c = C[cur], n = (x, d = 1) => x.toFixed(d).replace(".", ","), deg = phi * 180 / Math.PI;
+  const om = v / r, alp = om * om / (2 * phi), tb = 2 * phi / om, an = v * v / r, at = alp * r;
+  const Fn = mb * an, Ft = mb * at, Gb = mb * g, NW = Fn, NB = Ft + Gb, Rb = Math.hypot(NW, NB), beta = Math.atan2(NW, NB) * 180 / Math.PI;
+  const rimO = Math.acos(1 - c.ho / R) * 180 / Math.PI, okRim = beta < rimO;
+  const hB = (R - HY) / 1000, hS = (-HY) / 1000, a = 2 * HOLE / 1000;
+  const FSn = mc * an, FSt = mc * (at + g);
+  const Fx = NW + FSn, Fy = NB + FSt, M = NW * hB + FSn * hS;
+  const dF = M / a, F1y = Fy / 2 + dF, F2y = Fy / 2 - dF, Fx1 = Fx / 2;
+  const S1 = Math.hypot(Fx1, F1y), S2 = Math.hypot(Fx1, F2y), Smax = Math.max(S1, S2);
+  const As = Math.PI * 36 / 4, tau = Smax / (2 * As), pL = (Smax / 2) / (6.5 * LUG);
+  const FA = mc * v / dt, SA = FA / 2, tauA = SA / (2 * As), pA = (SA / 2) / (6.5 * LUG);
+  const pX = Math.max(pL, pA);
+  const arr = (x1, y1, x2, y2, k, lab, lx, ly) => { const col = { a: "var(--acc)", w: "var(--warn)", g: "#58d68d" }[k]; return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="2.2" marker-end="url(#ar_${k})"/><text x="${lx}" y="${ly}" fill="${col}" font-size="10" font-family="monospace">${lab}</text>`; };
+  const mk = (id, col) => `<marker id="ar_${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="${col}"/></marker>`;
+  const sb = Math.sin(beta * Math.PI / 180), cb = Math.cos(beta * Math.PI / 180);
+  const svg = `<svg viewBox="58 22 176 184" role="img" aria-label="Freikörperbild des Balls"><defs>${mk("a", "var(--acc)")}${mk("w", "var(--warn)")}${mk("g", "#58d68d")}</defs>
+<path d="M78 95 A52 52 0 0 0 182 95" fill="none" stroke="var(--line2)" stroke-width="6"/>
+<circle cx="130" cy="95" r="45" fill="var(--soft)" stroke="var(--ink)" stroke-width="1.2"/><circle cx="130" cy="95" r="2" fill="var(--ink)"/>
+${arr(130, 95, 172, 95, "w", "F_n", 150, 87)}${arr(130, 95, 130, 136, "w", "F_t", 104, 132)}${arr(146, 95, 146, 118, "w", "G", 150, 110)}
+${arr(222, 95, 187, 95, "a", "N_W", 196, 112)}${arr(130, 195, 130, 152, "a", "N_B", 136, 190)}
+${arr(130, 95, 130 + 40 * sb, 95 + 40 * cb, "g", "R", 136 + 40 * sb, 124 + 40 * cb)}
+<text x="62" y="36" fill="var(--mut)" font-size="9">← Drehpunkt</text><text x="230" y="36" fill="var(--mut)" font-size="9" text-anchor="end">außen →</text>
+<text x="62" y="202" fill="var(--mut)" font-size="9">y ↑ Schalenachse</text></svg>`;
+  $("tm").innerHTML = `<h4>0 · Aufgabe und Modell</h4>
+<p>Gesucht sind die Kräfte am Ball und an der Befestigung der Schale (2 Schrauben M6, Laschen) im ungünstigsten Augenblick: kurz vor dem Anschlag, wenn der Arm am schnellsten ist, und beim Anschlag selbst. Gerechnet wird nach d'Alembert: Die Trägheitskräfte werden als Ersatzlasten angetragen, danach gelten die Gleichgewichtsbedingungen der Statik (ΣF<sub>x</sub> = 0, ΣF<sub>y</sub> = 0, ΣM = 0).</p>
+<div class="scroll"><table><tr><th>Größe</th><th>Wert</th><th>Herkunft</th></tr>
+<tr><td>Ballmasse m<sub>B</sub></td><td class="n">${n(mb, 2)} kg</td><td>Handball Gr. 1, Annahme</td></tr>
+<tr><td>Schalenmasse m<sub>S</sub></td><td class="n">${n(mc, 3)} kg</td><td>K${c.id} ${c.name}, aus dem Volumen</td></tr>
+<tr><td>Abwurfgeschwindigkeit v</td><td class="n">${n(v)} m/s</td><td>Eingabe</td></tr>
+<tr><td>Radius r (Drehpunkt bis Ballmitte)</td><td class="n">${n(r, 2)} m</td><td>Eingabe</td></tr>
+<tr><td>Beschleunigungswinkel φ</td><td class="n">${n(deg, 0)}° = ${n(phi, 3)} rad</td><td>Eingabe</td></tr>
+<tr><td>Bremszeit Δt</td><td class="n">${n(dt * 1000, 0)} ms</td><td>Eingabe, geschätzt</td></tr>
+<tr><td>Hebel Ballmitte → Schraubenachse h<sub>B</sub></td><td class="n">${n(hB * 1000, 0)} mm</td><td>R ${R} + Wand ${T} + Platte ${PLATE} + ½ Lasche ${LUGH / 2}</td></tr>
+<tr><td>Hebel Schalenschwerpunkt → Schraubenachse h<sub>S</sub></td><td class="n">${n(hS * 1000, 0)} mm</td><td>Annahme: Schwerpunkt der Schale ≈ tiefster Punkt</td></tr>
+<tr><td>Schraubenabstand a (längs Arm)</td><td class="n">${n(a * 1000, 0)} mm</td><td>Maßblatt</td></tr></table></div>
+<h4>1 · Kinematik der Kreisbewegung</h4>
+<p>Der Arm dreht gleichmäßig beschleunigt aus der Ruhe um den Winkel φ. Am Ende hat der Ball die Bahngeschwindigkeit v.</p>
+<div class="eq">ω   = v / r                = ${n(v)} / ${n(r, 2)}                = ${n(om, 2)} 1/s
+ω²  = 2·α·φ  →  α = ω²/(2φ)  = ${n(om, 2)}² / (2 · ${n(phi, 3)})     = ${n(alp, 1)} 1/s²
+t_B = 2φ / ω               = 2 · ${n(phi, 3)} / ${n(om, 2)}          = ${n(tb * 1000, 0)} ms
+
+a_n = ω²·r = v²/r          = ${n(v)}² / ${n(r, 2)}               = ${n(an, 1)} m/s²   Normalbeschleunigung
+a_t = α·r                  = ${n(alp, 1)} · ${n(r, 2)}               = ${n(at, 1)} m/s²   Bahnbeschleunigung</div>
+<p>a<sub>n</sub> ist ${n(an / g, 1)}-mal, a<sub>t</sub> ${n(at / g, 1)}-mal so groß wie g. Das Gewicht spielt nur eine Nebenrolle.</p>
+<h4>2 · Freikörperbild Ball</h4>
+<div class="fkb">${svg}<div>
+<p>x zeigt längs des Arms nach außen, y entlang der Schalenachse (Bewegungsrichtung). Trägheitskräfte (gelb) zeigen entgegen der Beschleunigung, die Schale antwortet mit Normalkräften (blau). Das Gewicht G wird ungünstig voll in −y angesetzt.</p>
+<div class="eq">F_n = m_B·a_n = ${n(mb, 2)} · ${n(an, 1)} = ${n(Fn, 1)} N   nach außen
+F_t = m_B·a_t = ${n(mb, 2)} · ${n(at, 1)} = ${n(Ft, 1)} N   in den Boden
+G   = m_B·g   = ${n(mb, 2)} · 9,81 = ${n(Gb, 2)} N</div></div></div>
+<div class="eq">ΣF_x = 0:   N_W − F_n = 0       →  N_W = ${n(NW, 1)} N   (Außenwand)
+ΣF_y = 0:   N_B − F_t − G = 0   →  N_B = ${n(NB, 1)} N   (Boden)
+Resultierende:   R = √(N_W² + N_B²) = ${n(Rb, 1)} N</div>
+<h4>3 · Wo drückt der Ball gegen die Schale?</h4>
+<p>In einer Kugelschale geht die Kontaktkraft durch die Ballmitte. Der Ball wandert also, bis er dort anliegt, wohin R zeigt. Gemessen von der Schalenachse:</p>
+<div class="eq">tan β = N_W / N_B = ${n(NW, 1)} / ${n(NB, 1)}   →   β = ${n(beta, 1)}°
+Rand außen K${c.id}: h = ${c.ho} mm   →   β_Rand = arccos(1 − h/R) = arccos(1 − ${c.ho}/${R}) = ${n(rimO, 1)}°</div>
+<p class="${okRim ? "ok" : "bad"}">${okRim ? `β = ${n(beta, 1)}° &lt; ${n(rimO, 1)}°: Die Kontaktstelle liegt unterhalb des Außenrands, der Ball bleibt bis zum Anschlag in der Schale.` : `β = ${n(beta, 1)}° &gt; ${n(rimO, 1)}°: Die Kontaktstelle läge über dem Außenrand. Der Ball rollt vor dem Anschlag außen über den Rand. Abhilfe: höhere Außenwand (K2/K3 mit 78), kleineres v oder größeres φ.`}</p>
+<h4>4 · Gleichgewicht an der Befestigung</h4>
+<p>Freigeschnitten wird die Schale samt Ball an den beiden Schrauben. Auf die Schale wirken die Ballkräfte (Gegenkräfte zu N<sub>W</sub>, N<sub>B</sub>) und ihre eigenen Trägheitskräfte. Bezugspunkt für das Moment ist die Mitte zwischen den Schrauben auf der Schraubenachse. N<sub>B</sub> geht durch diesen Punkt und erzeugt kein Moment.</p>
+<div class="eq">Trägheit Schale:   F_Sn = m_S·a_n       = ${n(mc, 3)} · ${n(an, 1)}             = ${n(FSn, 1)} N
+                   F_St = m_S·(a_t + g) = ${n(mc, 3)} · (${n(at, 1)} + 9,81)    = ${n(FSt, 1)} N
+
+ΣF_x = 0:   F_x = N_W + F_Sn           = ${n(NW, 1)} + ${n(FSn, 1)}                = ${n(Fx, 1)} N
+ΣF_y = 0:   F_y = N_B + F_St           = ${n(NB, 1)} + ${n(FSt, 1)}                = ${n(Fy, 1)} N
+ΣM   = 0:   M   = N_W·h_B + F_Sn·h_S   = ${n(NW, 1)}·${n(hB, 3)} + ${n(FSn, 1)}·${n(hS, 3)}   = ${n(M, 2)} Nm</div>
+<p>Das Moment wird als Kräftepaar über den Schraubenabstand a abgetragen: Eine Schraube bekommt mehr, die andere weniger.</p>
+<div class="eq">ΔF = M / a = ${n(M, 2)} / ${n(a, 3)} = ${n(dF, 1)} N
+
+Schraube 1:   F_y1 = F_y/2 + ΔF = ${n(F1y, 1)} N,   F_x1 = F_x/2 = ${n(Fx1, 1)} N   →   S_1 = √(F_x1² + F_y1²) = ${n(S1, 1)} N
+Schraube 2:   F_y2 = F_y/2 − ΔF = ${n(F2y, 1)} N,   F_x2 = F_x/2 = ${n(Fx1, 1)} N   →   S_2 = ${n(S2, 1)} N</div>
+${F2y < 0 ? `<p>F<sub>y2</sub> ist negativ: Das Moment versucht die Schale an dieser Seite von den Balken abzuheben. Die Schraube hält dagegen.</p>` : ""}
+<h4>5 · Anschlag (Impulssatz)</h4>
+<p>Der Ball hat die Schale verlassen. Der Arm bleibt am Kettenanschlag stehen, die Schale wird in Δt von v auf 0 abgebremst:</p>
+<div class="eq">F·Δt = m_S·v   →   F_A = m_S·v / Δt = ${n(mc, 3)} · ${n(v)} / ${n(dt, 3)} = ${n(FA, 0)} N   →   je Schraube ${n(SA, 0)} N</div>
+<p>Die Bremszeit ist geschätzt. Halbiert man sie, verdoppelt sich F<sub>A</sub>. Ein Gummipuffer am Anschlag verlängert Δt und entlastet alles.</p>
+<h4>6 · Einordnung: Schrauben und Laschen</h4>
+<p>Jede Schraube geht durch Balken, Lasche, Lasche, Balken und wird in zwei Fugen auf Abscherung beansprucht (zweischnittig). Gerechnet mit dem Schaft Ø 6, also A = π·6²/4 = ${n(As, 1)} mm². Lochleibung je Lasche: halbe Schraubenkraft auf Bohrung Ø 6,5 × ${LUG} mm.</p>
+<div class="scroll"><table><tr><th>Fall</th><th>Schraubenkraft</th><th>τ = S/(2A)</th><th>p = (S/2)/(d·t)</th></tr>
+<tr><td>Beschleunigung, stärker belastete Schraube</td><td class="n">${n(Smax, 0)} N</td><td class="n">${n(tau, 1)} N/mm²</td><td class="n">${n(pL, 1)} N/mm²</td></tr>
+<tr><td>Anschlag</td><td class="n">${n(SA, 0)} N</td><td class="n">${n(tauA, 1)} N/mm²</td><td class="n">${n(pA, 1)} N/mm²</td></tr></table></div>
+<p>Zum Vergleich: Eine Schraube 8.8 hält Scherspannungen von mehreren hundert N/mm², davon ist sie weit weg. Kritischer ist das Material um die Bohrung: PETG verträgt grob 40 bis 50 N/mm², Kiefer quer zur Faser etwa 5 bis 10 N/mm². Mit höchstens ${n(pX, 1)} N/mm² ${pX < 5 ? "liegt ihr auch beim Holz im sicheren Bereich." : pX < 10 ? "liegt ihr beim Holz im Grenzbereich. Breitere Scheiben oder ein Puffer am Anschlag helfen." : "drückt sich die Schraube ins Holz. Puffer am Anschlag oder dickere Balken nötig."}</p>
+<p class="note">Vereinfachungen: starre Körper, Ball als Massenpunkt in der Kugelmitte, keine Reibung, keine Kerbwirkung, Werkstoffwerte grob aus Datenblättern. Die Rechnung zeigt den Weg, die Zahlen hängen an v, r, φ und Δt.</p>`;
 }
 for (const id of ["iv", "ir", "iw", "it"]) $(id).addEventListener("input", calc);
 evalTable(); select(cur);
