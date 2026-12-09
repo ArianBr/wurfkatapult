@@ -286,8 +286,8 @@ ul{padding-left:20px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
 {
-const R = 86, T = 3, BALL = 163 / 2, GAP = 80, BW = 10, BH = 60, BL = 340, L = 60, PLATE = 10, LUG = 10, LUGH = 20, FOOT = 30, RHO = 1.27;
-const WP = GAP + 2 * BW, HOLE = 15, HY = -T - PLATE - LUGH / 2;
+const R = 86, T = 3, BALL = 163 / 2, GAP = 80, BW = 10, BH = 60, BL = 340, L = 90, PLATE = 10, LUG = 10, LUGH = 20, FOOT = 30, RHO = 1.27;
+const WP = GAP + 2 * BW, HOLE = 25, HY = -T - PLATE - LUGH / 2;
 const aOf = (y) => Math.acos(1 - y / R);
 const yOf = (a) => R * (1 - Math.cos(a));
 // Schnittebene durch Außenpunkt (z > 0, Höhe HO) und Innenpunkt (z < 0, Höhe HI)
@@ -422,8 +422,8 @@ function drawSection(c) {
   const zo = (R + (c.kind === "shell" ? T : 0)) * Math.sin(aOf(c.ho)), zi = -(R + (c.kind === "shell" ? T : 0)) * Math.sin(aOf(c.hi));
   d.vd(0, c.ho, 118, 0, zo, `${c.ho}`);
   if (c.kind !== "tri") d.vd(0, c.hi, -112, 0, zi, `${c.hi}`);
-  d.vd(-T, -T - PLATE, 48, L / 2, L / 2, `${PLATE}`);
-  d.vd(-T - PLATE, -T - PLATE - LUGH, -46, -L / 2, -L / 2, `${LUGH}`);
+  d.vd(-T, -T - PLATE, L / 2 + 10, L / 2, L / 2, `${PLATE}`);
+  d.vd(-T - PLATE, -T - PLATE - LUGH, -L / 2 - 10, -L / 2, -L / 2, `${LUGH}`);
   d.hd(-L / 2, L / 2, -T - PLATE - LUGH - 12, -T - PLATE - LUGH, -T - PLATE - LUGH, `${L}`);
   d.hd(-HOLE, HOLE, HY - 13, HY, HY, `${2 * HOLE}`);
   d.vd(-T, 0, -60, -FOOT, 0, `${T}`);
