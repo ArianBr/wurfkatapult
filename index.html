@@ -286,7 +286,7 @@ ul{padding-left:20px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
 {
-const R = 86, T = 3, BALL = 163 / 2, GAP = 80, BW = 20, BH = 60, BL = 340, L = 60, PLATE = 6, LUG = 6, LUGH = 20, FOOT = 30, RHO = 1.27;
+const R = 86, T = 3, BALL = 163 / 2, GAP = 80, BW = 10, BH = 60, BL = 340, L = 60, PLATE = 10, LUG = 10, LUGH = 20, FOOT = 30, RHO = 1.27;
 const WP = GAP + 2 * BW, HOLE = 15, HY = -T - PLATE - LUGH / 2;
 const aOf = (y) => Math.acos(1 - y / R);
 const yOf = (a) => R * (1 - Math.cos(a));
@@ -422,12 +422,14 @@ function drawSection(c) {
   const zo = (R + (c.kind === "shell" ? T : 0)) * Math.sin(aOf(c.ho)), zi = -(R + (c.kind === "shell" ? T : 0)) * Math.sin(aOf(c.hi));
   d.vd(0, c.ho, 118, 0, zo, `${c.ho}`);
   if (c.kind !== "tri") d.vd(0, c.hi, -112, 0, zi, `${c.hi}`);
-  d.vd(-T, -T - PLATE, 48, L / 2, L / 2, "6");
-  d.vd(-T - PLATE, -T - PLATE - LUGH, -46, -L / 2, -L / 2, "20");
+  d.vd(-T, -T - PLATE, 48, L / 2, L / 2, `${PLATE}`);
+  d.vd(-T - PLATE, -T - PLATE - LUGH, -46, -L / 2, -L / 2, `${LUGH}`);
   d.hd(-L / 2, L / 2, -T - PLATE - LUGH - 12, -T - PLATE - LUGH, -T - PLATE - LUGH, `${L}`);
   d.hd(-HOLE, HOLE, HY - 13, HY, HY, `${2 * HOLE}`);
   d.vd(-T, 0, -60, -FOOT, 0, `${T}`);
   const a45 = rad(225); d.ln(0, R, R * Math.sin(-Math.PI / 4), R - R * Math.cos(Math.PI / 4), .3); d.tx(-34, R - 18, "R86 innen", "middle", 0, 5);
+  if (c.kind === "shell") { const ar = aOf(c.hi) * .55; d.tx(-(R + T + 2) * Math.sin(ar) - 1, R - (R + T + 2) * Math.cos(ar), "R89 außen", "end", 0, 4.4); }
+  if (c.kind === "shell" && !c.pl) { const zr = Math.sqrt(R * R - (R - c.ho) ** 2); d.hd(-zr, zr, c.ho + 9, c.ho, c.ho, `Ø${f1(2 * zr)} innen`); }
   d.tx(0, yf + 8, `Fuß Ø${2 * FOOT}`, "middle", 0, 4.4);
   d.tx(HOLE + 5, HY + 1, "2× Ø6,5", "start", 0, 4.4);
   d.tx(-100, 96, "← innen (Drehpunkt)", "start", 0, 5); d.tx(118, 96, "außen →", "end", 0, 5);
@@ -445,16 +447,16 @@ function drawFront() {
   d.ln(-FOOT, -T, -FOOT, 2, .4); d.ln(FOOT, -T, FOOT, 2, .4);
   d.hd(-WP / 2, WP / 2, 14, -T, -T, `${WP}`);
   d.hd(-GAP / 2, GAP / 2, yb - BH - 10, yb - LUGH, yb - LUGH, "80 (gedruckt 79,6)");
-  d.hd(GAP / 2 - LUG, GAP / 2, yb - 33, yb - LUGH, yb - LUGH, "6");
+  d.hd(GAP / 2 - LUG, GAP / 2, yb - 33, yb - LUGH, yb - LUGH, `${LUG}`);
   d.vd(yb, yb - LUGH, -WP / 2 - 12, -GAP / 2 + LUG, -GAP / 2 + LUG, "20");
   d.vd(yb, HY, WP / 2 + 12, GAP / 2, GAP / 2, "10");
   d.tx(0, HY + 2, "Bohrungsachse, M6 durch", "middle", 0, 4.2);
   d.tx(GAP / 2 + BW / 2, yb - BH / 2, "Balken", "middle", -90, 4.6);
   d.tx(-GAP / 2 - BW / 2, yb - BH / 2, "Balken", "middle", -90, 4.6);
-  $("dFront").setAttribute("viewBox", "-82 -24 164 106"); $("dFront").innerHTML = d.get();
+  $("dFront").setAttribute("viewBox", "-82 -24 164 112"); $("dFront").innerHTML = d.get();
 }
 function drawTop(c) {
-  const d = dims(), rimR = (th, h) => (R + T) * Math.sin(aOf(h(th)));
+  const d = dims(), rimR = (th, h) => Math.sqrt((R + T) ** 2 - (R - h(th)) ** 2);
   d.ln(-100, 0, 100, 0, .2, "6 1.5 1 1.5"); d.ln(0, -100, 0, 100, .2, "6 1.5 1 1.5");
   d.raw(`<rect x="${-WP / 2}" y="${-L / 2}" width="${WP}" height="${L}" fill="none" stroke="currentColor" stroke-width=".35" stroke-dasharray="2 1.5"/>`);
   // Draufsicht: x nach rechts, z (außen) nach oben
@@ -471,7 +473,7 @@ function drawTop(c) {
     }
   }
   d.tx(-62, 100, "außen ↑", "middle", 0, 5); d.tx(-62, -104, "zum Drehpunkt ↓", "middle", 0, 5);
-  d.tx(-WP / 2 + 2, L / 2 + 3, "Platte 120 × 60 (verdeckt)", "start", 0, 4);
+  d.tx(-WP / 2 + 2, L / 2 + 3, `Platte ${WP} × ${L} (verdeckt)`, "start", 0, 4);
   if (c.kind === "shell") { const w = rimR(Math.PI / 2, c.h); d.hd(-w, w, -96, 0, 0, `Ø ${f1(2 * w)} (Rand quer)`); }
   else { const rh = (R + T) * Math.sin(aOf(c.kind === "ribs" ? 9 : 8)); d.hd(-rh, rh, -96, 0, 0, `Ø ${f1(2 * rh)} Bodenkappe außen`); }
   d.raw(HAT);
@@ -479,10 +481,12 @@ function drawTop(c) {
 }
 function sheetData(c) {
   const rows = [["Innenkugel", "R 86 (Ø 172)", "Mittelpunkt 86 über dem tiefsten Punkt"], ["Wandstärke Schale", `${T}`, "massiv drucken"]];
+  rows.push(["Außenkugel", `R ${R + T} (Ø ${2 * (R + T)})`, "gleicher Mittelpunkt wie innen"]);
+  if (c.kind === "shell" && !c.pl) { const zi = Math.sqrt(R * R - (R - c.ho) ** 2), za = Math.sqrt((R + T) ** 2 - (R - c.ho) ** 2); rows.push(["Tiefe", `${c.ho}`, "vom tiefsten Punkt innen bis zum Rand"], ["Öffnung am Rand", `Ø ${f1(2 * zi)} innen / Ø ${f1(2 * za)} außen`, `waagerechter Schnitt auf Höhe ${c.ho}`]); }
   if (c.kind === "shell") rows.push(["Randhöhe außen / innen", `${c.ho} / ${c.hi}`, c.pl ? `Schnittebene ${f1(c.pl.ang)}°, schneidet die Mittelachse auf Höhe ${f1(c.pl.y0)}` : "waagerechter Rand"]);
   if (c.kind === "ribs") rows.push(["Bodenkappe", "Höhe 9, Ø 77", "Kugelschale wie oben"], ["Rippen", "8 × Ø 7, rund", "Winkel 0°, ±40°, ±90°, ±140°, 180°; außen auf der Kugel, Mittellinie R 89,5"], ["Rippenhöhe", "6 bis Schnittebene", `außen 78, innen 18, Ebene ${f1(c.pl.ang)}°`], ["Ring", `Ø 7 auf Höhe ${RING}`, `von −${RINGW}° bis +${RINGW}°, zur Armseite offen`]);
   if (c.kind === "tri") rows.push(["Bodenkappe", "Höhe 8, Ø 72", "Kugelschale wie oben"], ["Arme", "3 × Ø 8", "bei 0°, ±120°, von Höhe 5 bis 14"], ["Auflagen", "3 × Ø 12, je 30 lang", "quer zur Rippe, auf Höhe 14"], ["Außenfinger", "Ø 9", "bei 0° von Höhe 14 bis 75"]);
-  rows.push(["Fuß", `Ø ${2 * FOOT}`, "von Plattenoberseite bis an die Kugel (ca. 5 hoch)"], ["Grundplatte", `${WP} × ${L} × ${PLATE}`, "liegt auf den Balken"], ["Laschen", `2 × ${L} × ${LUGH} × ${LUG}`, "Außenabstand 79,6 (Spiel 0,2 je Seite)"], ["Bohrungen", "2 × Ø 6,5 je Lasche", `Abstand ${2 * HOLE}, 10 unter der Platte, mit 6,5 nachbohren`], ["Schrauben", "2 × M6 × 130", "durch Balken und Laschen, Mutter + 2 Scheiben"], ["Verrundungen", "R 3 / R 1", "Fuß–Platte R 3, alle Außenkanten R 1"], ["Masse geschätzt", `${Math.round(MASS[C.indexOf(c)])} g`, "PETG, Einstellungen siehe unten"]);
+  rows.push(["Fuß", `Ø ${2 * FOOT}`, "von Plattenoberseite bis an die Kugel (ca. 5 hoch)"], ["Grundplatte", `${WP} × ${L} × ${PLATE}`, "liegt auf den Balken"], ["Laschen", `2 × ${L} × ${LUGH} × ${LUG}`, "Außenabstand 79,6 (Spiel 0,2 je Seite)"], ["Bohrungen", "2 × Ø 6,5 je Lasche", `Abstand ${2 * HOLE}, 10 unter der Platte, mit 6,5 nachbohren`], ["Schrauben", "2 × M6 × 110", "durch Balken und Laschen, Mutter + 2 Scheiben"], ["Verrundungen", "R 3 / R 1", "Fuß–Platte R 3, alle Außenkanten R 1"], ["Masse geschätzt", `${Math.round(MASS[C.indexOf(c)])} g`, "PETG, Einstellungen siehe unten"]);
   $("data").innerHTML = `<thead><tr><th>Merkmal</th><th>Maß</th><th>Hinweis</th></tr></thead><tbody>${rows.map((r) => `<tr><td>${r[0]}</td><td class="v">${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</tbody>`;
   const cad = ["Skizze in der Längsebene (Armrichtung): Kreisbögen R 86 und R 89 um einen Punkt 86 über dem Ursprung, unten geschlossen.",
     "Um die Hochachse drehen (Revolve 360°): Kugelschale bis Höhe 80."];
@@ -581,7 +585,7 @@ const f1 = (v, d = 1) => v.toFixed(d).replace(".", ",");
 const rad = (d) => d * Math.PI / 180, deg = (r) => r * 180 / Math.PI;
 const G = { base: 600, tB: 15, tD: 15, bolt: 250, wideR: 530, narrow: 150, wide: 245, kulR: 485, kulA: 8, slot: 8.5,
   xp: 96, axH: 290, stT: 27, stZ: 100, stH: 320, stB: 240, stTop: 90,
-  aL: 390, aS: 190, aY0: -30, aY1: 60, aT: 20, aZ: 40, holes: [-270, -190, -110, 120], holeR: 25, holeY: 15,
+  aL: 390, aS: 190, aY0: -30, aY1: 60, aT: 10, aZ: 40, holes: [-270, -190, -110, 120], holeR: 25, holeY: 15,
   cupX: -345, hook: [170, -51], chA: [-382, -50], zugX: -235, phi0: -30 };
 const yD = G.tB + G.tD, AXY = yD + G.axH;
 const BALLR = PA.BALL, CUPY = G.aY1 + PA.T + PA.PLATE, BALLL = [G.cupX, CUPY + BALLR];
@@ -597,10 +601,10 @@ const PARTS = [
   { id: "staender", n: "Ständer (2×)", mat: "Kiefer-Leimholz 27 mm", fn: "Tragen die Achse des Wurfarms. Die Trapezform leitet die Stöße beim Kettenanschlag breit in die Platte.",
     dm: [["Breite unten / oben", "240 / 90"], ["Höhe", "320"], ["Dicke", "27"], ["Achsbohrung", "Ø 10,5 auf 290"], ["Innenabstand", "200"], ["Lage", "96 von der Mitte zur Torseite"]] },
   { id: "achse", n: "Achse", mat: "Gewindestange M10 verzinkt, Muttern, Scheiben, 2 Distanzhülsen PETG", fn: "Drehachse des Wurfarms. Die Distanzhülsen halten den Arm mittig zwischen den Ständern, damit nichts seitlich schleift.",
-    dm: [["Gewindestange", "M10 × 290"], ["Distanzhülsen", "2× Ø 18 × 37"], ["Muttern / Scheiben", "2× M10 / 4× Ø 21"], ["Achshöhe über Boden", "320"]] },
-  { id: "arm", n: "Wurfarm", mat: "Fichten-/Kiefernleiste 20 × 90", fn: "Zwei hochkant stehende Leisten. Das lange Ende trägt die Schale, das kurze die Feder. Die Bohrungen sparen Masse, das lässt mehr Energie für den Ball.",
-    dm: [["Länge gesamt", "580"], ["Lastarm (Schale)", "390"], ["Kraftarm (Feder)", "190"], ["Leisten", "2× 20 × 90"], ["Abstand innen", "80"], ["Erleichterungen", "4× Ø 50, Teilung 80"], ["Querriegel", "15 × 20 / 30 × 30 × 80"]] },
-  { id: "schale", n: "Ballschale", mat: "PETG, 3D-Druck aus eigenen Daten; 2× M6 × 130", fn: "Hält den Ball während der Beschleunigung. Die hohe Wand sitzt außen, am Anschlag verlässt der Ball die Schale. Konzept wechseln im Reiter Ballschale.", dm: null },
+    dm: [["Gewindestange", "M10 × 290"], ["Distanzhülsen", "2× Ø 18 × 47"], ["Muttern / Scheiben", "2× M10 / 4× Ø 21"], ["Achshöhe über Boden", "320"]] },
+  { id: "arm", n: "Wurfarm", mat: "Fichten-/Kiefernleiste 10 × 90", fn: "Zwei hochkant stehende Leisten. Das lange Ende trägt die Schale, das kurze die Feder. Die Bohrungen sparen Masse, das lässt mehr Energie für den Ball.",
+    dm: [["Länge gesamt", "580"], ["Lastarm (Schale)", "390"], ["Kraftarm (Feder)", "190"], ["Leisten", "2× 10 × 90"], ["Abstand innen", "80"], ["Erleichterungen", "4× Ø 50, Teilung 80"], ["Querriegel", "15 × 20 / 30 × 30 × 80"]] },
+  { id: "schale", n: "Ballschale", mat: "PETG, 3D-Druck aus eigenen Daten; 2× M6 × 110", fn: "Hält den Ball während der Beschleunigung. Die hohe Wand sitzt außen, am Anschlag verlässt der Ball die Schale. Konzept wechseln im Reiter Ballschale.", dm: null },
   { id: "feder", n: "Zugfeder", mat: "Zug- oder Trampolinfeder, Federstahl verzinkt", fn: "Energiespeicher. Sie zieht das kurze Armende nach unten und schleudert das lange hoch. Unten hängt sie in der Ringmutter des Rotationsbolzens, oben am Querriegel.", dm: null },
   { id: "bolzen", n: "Rotationsbolzen", mat: "Sechskantschraube M10 × 50, Ringmutter M10, Scheiben", fn: "Drehpunkt der rotierenden Platte. Die Ringmutter oben hält die Feder genau über dem Drehpunkt, so verdreht die Federkraft die Seitenrichtung nicht.",
     dm: [["Schraube", "M10 × 50"], ["Ringmutter", "M10 (DIN 582)"], ["Lage", "250 von der Mitte zur Torseite"]] },
@@ -655,7 +659,7 @@ let plan = null, cupMass = 0, chainL = 0;
 function massOf(id) { if (id === "schale") return cupMass; if (id === "kette") return chainL / 1000 * 0.2; return MASSK[id]; }
 function totalMass() { return PARTS.reduce((s, p) => s + massOf(p.id), 0); }
 function dimOf(p) {
-  if (p.id === "schale") { const c = PA.C[PA.cur]; return [["Konzept", `K${c.id} ${c.name}`], ["Innenradius", "R 86"], ["Rand außen / innen", `${c.ho} / ${c.hi}`], ["Fußplatte", `${PA.WP} × ${PA.L} × ${PA.PLATE}`], ["Laschen außen", "79,6"], ["Schrauben", "2× M6 × 130"]]; }
+  if (p.id === "schale") { const c = PA.C[PA.cur]; return [["Konzept", `K${c.id} ${c.name}`], ["Innenradius", "R 86"], ["Rand außen / innen", `${c.ho} / ${c.hi}`], ["Fußplatte", `${PA.WP} × ${PA.L} × ${PA.PLATE}`], ["Laschen außen", "79,6"], ["Schrauben", "2× M6 × 110"]]; }
   if (p.id === "feder") { const l0 = springLen(rad(+$("kPhi").value)), l1 = springLen(rad(G.phi0)); return [["Länge am Anschlag", Math.round(l0)], ["Länge gespannt", Math.round(l1)], ["Federweg", Math.round(l1 - l0)], ["Außen-Ø", "26"], ["Draht-Ø", "3,6"]]; }
   if (p.id === "kette") return [["Länge", Math.round(chainL)], ["Glieder", `ca. ${Math.round(chainL / 13)}`], ["Drahtstärke", "3"], ["Anschlagwinkel", `${$("kPhi").value}°`]];
   return p.dm;
